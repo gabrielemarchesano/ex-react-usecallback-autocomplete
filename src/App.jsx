@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 
 function App() {
 
@@ -7,26 +7,51 @@ function App() {
 
   //console.log(searchQuery);
 
+  function debounce(callback, delay) {
+    let timer;
+    return (value) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        callback(value);
+      }, delay)
+    }
+  }
+
+  const fetchProducts = useCallback(
+    debounce((query) => {
+      if(!query.trim()){
+        setSearchedProducts([]);
+        return
+      }
+      
+      fetch(`http://localhost:3333/products?search=${query}`)
+        .then(res => res.json())
+        .then(data => setSearchedProducts(data))
+        .catch(error => console.error(error))
+        console.log(query)
+    }, 500), []);
+
   useEffect(() => {
-    fetch(`http://localhost:3333/products?search=${searchQuery}`)
-      .then(res => res.json())
-      .then(data => setSearchedProducts(data))
-      .catch(error => console.error(error))
+    fetchProducts(searchQuery);
   }, [searchQuery])
+
+
 
   return (
     <>
       <input type="text" onChange={event => setSearchQuery(event.target.value)} value={searchQuery} placeholder="Cerca..." />
       {
-        searchQuery.trim().length > 0 && (
+        searchedProducts.length > 0 && (
           <div>
             <h2>Ricerca per "{searchQuery.toLowerCase()}"</h2>
-            {searchedProducts.map(product => (
-              <div className="products-list" key={product.id}>
-                <h4>Nome prodotto</h4>
-                <p>{product.name}</p>
-              </div>
-            ))}
+            <div className="products-list">
+              
+              {searchedProducts.map(product => (
+                <div key={product.id}>
+                  <p><strong>{product.name}</strong></p>
+                </div>
+              ))}
+            </div>
           </div>
         )}
     </>
